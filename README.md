@@ -21,7 +21,8 @@ message, leaving the inbox list, sidebars and toolbars alone.
   syncs to every machine where you open that account with the extension. Each Gmail account has its
   own level.
 - **Write at the size you read.** Reply drafts and compose windows are zoomed so their text matches
-  (the zoom goes on the editor's wrapper, so the mail you send is unchanged).
+  (the zoom goes on the editor's wrapper, so the mail you send is unchanged). With a full-screen
+  compose, or only a draft open, the control sits at the top-left of the compose window's title bar.
 - **Wide emails fit.** When zoomed in, fixed-width layouts reflow to the pane; if something still
   sticks out (an Outlook table, a no-wrap signature) only that part is shrunk to fit.
 - Hover the control for the shortcuts; the version is in the toolbar icon's right-click menu.
@@ -63,7 +64,8 @@ message, leaving the inbox list, sidebars and toolbars alone.
 
 - `content.js` sets every visible text in each message body to the base size, sets the body's zoom
   inline to the level, and fits anything too wide; the subject and draft editors get the same. It places the control at the top-left of
-  the nearest pane-sized scrolling ancestor. Gmail is a single-page app, so all of this re-runs every
+  the nearest pane-sized scrolling ancestor, or at the start of a compose window's title bar (moving the
+  title right) when that window covers the pane or no conversation is open. Gmail is a single-page app, so all of this re-runs every
   300 ms. The DOM is built with `createElement` and styled through CSSOM only, because Gmail enforces
   Trusted Types and a strict CSP.
 - `content.css` zooms `h2.hP` (subject) and `.a3s` (message body) by default and holds the reflow

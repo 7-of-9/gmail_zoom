@@ -1,40 +1,74 @@
 <!doctype html>
-<!-- Drafts list with a compose window and no conversation open: Chrome's zoom
-     keys must zoom just the draft. Fake content only. Run: node test/fit.test.mjs -->
+<!-- Compose windows. Fake content only. Run: node test/fit.test.mjs
+     default : drafts list with a compose popup, no conversation open. Chrome's
+               zoom keys zoom just the draft; the bar sits at the start of the
+               compose title bar.
+     ?full=1 : a conversation open behind a full-screen compose. The bar moves
+               from the reading pane to the compose title bar, and back when
+               the compose is minimised. -->
 <meta charset="utf-8">
 <title>Drafts - someone@example.com - Mail</title>
 <style>
   body { margin: 0; font: 14px Arial, sans-serif; }
-  #compose { position: fixed; right: 20px; bottom: 0; width: 560px; height: 500px; overflow: auto; border: 1px solid #ccc; }
+  [role="dialog"] { position: fixed; right: 20px; bottom: 0; width: 560px; height: 500px; background: #fff; border: 1px solid #ccc; }
+  [role="dialog"] h2 { margin: 0; padding: 10px 16px; font-size: 14px; height: 20px; }
+  .full [role="dialog"] { left: 40px; top: 20px; right: 40px; bottom: 20px; width: auto; height: auto; }
+  #pane { position: fixed; left: 300px; top: 60px; right: 0; bottom: 0; overflow-y: auto; }
 </style>
 <script>
   localStorage.setItem('gmailPaneZoom.v2', JSON.stringify({ def: 1.2, senders: {} }));
+  if (location.search.includes('full')) document.documentElement.className = 'full';
 </script>
 <div role="main"><table><tr class="zA"><td>Draft</td><td>Re: a draft in the list</td></tr></table></div>
-<div id="compose"><div class="aO7" id="wrap"><div g_editable="true" role="textbox" contenteditable="true" style="font-size:13px">Dear colleague, a draft being written in a compose window.</div></div></div>
+<div id="pane" hidden><h2 class="hP">A conversation behind the compose</h2><div class="a3s">Some message text in the open conversation.</div></div>
+<div role="dialog" id="compose"><h2 id="title">New Message</h2>
+  <div class="aO7" id="wrap"><div g_editable="true" role="textbox" contenteditable="true" style="font-size:13px">Dear colleague, a draft being written in a compose window.</div></div></div>
 <pre id="out"></pre>
 <link rel="stylesheet" href="../content.css">
+<script>
+  if (location.search.includes('full')) document.getElementById('pane').hidden = false;
+</script>
 <script src="../content.js"></script>
 <script>
+  const press = (key, code) => {
+    const e = new KeyboardEvent('keydown', { key, code, metaKey: true, bubbles: true, cancelable: true });
+    window.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  const R = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top + r.height / 2)]; };
+  // where the bar is: 'title' (start of the compose title bar), 'pane' (reading pane top-left) or 'hidden'
+  const barAt = () => {
+    const bar = document.getElementById('gpz-bar');
+    if (!bar.classList.contains('gpz-on')) return 'hidden';
+    const [bx, by] = R(bar), [tx, ty] = R(document.getElementById('title'));
+    if (bx === tx && Math.abs(by - ty) <= 1) return 'title';
+    const p = document.getElementById('pane').getBoundingClientRect();
+    if (bx === Math.round(p.left + 8) && Math.round(bar.getBoundingClientRect().top) === Math.round(p.top + 8)) return 'pane';
+    return `${bx},${by}`;
+  };
+  const titlePad = () => document.getElementById('title').style.paddingLeft;
+  const done = (r) => { document.getElementById('out').textContent = 'COMPOSE ' + JSON.stringify(r); };
   setTimeout(() => {
-    const press = (key, code) => {
-      const e = new KeyboardEvent('keydown', { key, code, metaKey: true, bubbles: true, cancelable: true });
-      window.dispatchEvent(e);
-      return e.defaultPrevented;
-    };
     const wrap = document.getElementById('wrap');
-    const r = { start: wrap.style.zoom };
+    const r = { full: location.search.includes('full'), start: wrap.style.zoom, bar: barAt(), pad: titlePad(),
+      barWidth: document.getElementById('gpz-bar').offsetWidth };
+    if (r.full) {
+      // minimise the compose (Gmail hides the editor): the bar goes back to the pane
+      wrap.style.display = 'none';
+      setTimeout(() => { r.minimised = barAt(); r.padAfter = titlePad(); done(r); }, 400);
+      return;
+    }
     r.plus = press('=', 'Equal'); r.afterPlus = wrap.style.zoom;
     r.plus2 = press('=', 'Equal'); r.afterPlus2 = wrap.style.zoom;
     r.minus = press('-', 'Minus'); r.afterMinus = wrap.style.zoom;
     r.zero = press('0', 'Digit0'); r.afterZero = wrap.style.zoom;
-    r.barShown = !!document.querySelector('#gpz-bar.gpz-on');
     r.editorStyleZoom = document.querySelector('[g_editable]').style.zoom;
-    // close the draft: keys go back to Chrome
+    // close the draft: keys go back to Chrome, the bar goes away
     document.getElementById('compose').remove();
     setTimeout(() => {
       r.noDraftPrevented = press('=', 'Equal');
-      document.getElementById('out').textContent = 'COMPOSE ' + JSON.stringify(r);
+      r.closed = barAt();
+      done(r);
     }, 400);
   }, 1500);
 </script>

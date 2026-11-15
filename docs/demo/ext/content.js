@@ -395,16 +395,46 @@
     return main ? main.getBoundingClientRect() : null;
   }
 
+  // The bar sits at the top-left of the reading pane. A compose window
+  // ([role="dialog"] around a shown editor) takes it instead when it covers
+  // that spot (full-screen compose) or when no conversation is open: then the
+  // bar goes at the start of the compose title bar, and the title moves right
+  // to make room.
+  function spot(pane) {
+    const at = pane && { x: pane.left + 8, y: Math.max(pane.top, 0) + 8 };
+    const boxes = [...new Set([...document.querySelectorAll('[g_editable="true"]')]
+      .filter(shown).map((ed) => ed.closest('[role="dialog"]')).filter(Boolean))];
+    const covers = (b) => { const r = b.getBoundingClientRect(); return at.x >= r.left && at.x <= r.right && at.y >= r.top && at.y <= r.bottom; };
+    const box = at ? boxes.find(covers) : boxes.find((b) => b.contains(document.activeElement)) || boxes.at(-1);
+    if (!box) return at;
+    const title = [...box.querySelectorAll('h2')].find(shown);
+    if (!title) { const r = box.getBoundingClientRect(); return { x: r.left + 8, y: r.top + 8 }; }
+    const r = title.getBoundingClientRect();
+    return { x: r.left, y: r.top + r.height / 2 - 12, title };
+  }
+
+  let nudged = null; // the compose title moved right for the bar
+  function nudge(title) {
+    if (nudged && nudged !== title) nudged.style.removeProperty('padding-left');
+    nudged = title;
+    const px = `${bar.offsetWidth + 10}px`;
+    if (title && bar.offsetWidth && title.style.getPropertyValue('padding-left') !== px) {
+      title.style.setProperty('padding-left', px, 'important');
+    }
+  }
+
   let lastPos = null;
-  function place(r) {
-    const pos = r ? `${Math.round(r.left + 8)},${Math.round(Math.max(r.top, 0) + 8)}` : '';
-    if (pos === lastPos) return;
-    lastPos = pos;
-    if (!r) { bar.classList.remove('gpz-on'); return; }
-    const [x, y] = pos.split(',');
-    bar.style.left = `${x}px`;
-    bar.style.top = `${y}px`;
-    bar.classList.add('gpz-on');
+  function place(at) {
+    const pos = at ? `${Math.round(at.x)},${Math.round(at.y)}` : '';
+    if (pos !== lastPos) {
+      lastPos = pos;
+      if (at) {
+        bar.style.left = `${Math.round(at.x)}px`;
+        bar.style.top = `${Math.round(at.y)}px`;
+        bar.classList.add('gpz-on');
+      } else bar.classList.remove('gpz-on');
+    }
+    nudge(at && at.title);
   }
 
   // ---- main loop (Gmail is a SPA: panes come and go without events) ---------
@@ -433,7 +463,7 @@
     const pane = paneRect(subject || bodies[0]);
     reading = bodies.length > 0;
     render();
-    place(pane);
+    place(spot(pane));
   }
 
   // ---- shortcuts: Chrome's zoom keys, Cmd/Ctrl + (= or +) / (- or _) / 0 ----

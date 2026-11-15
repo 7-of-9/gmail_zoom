@@ -12,8 +12,9 @@
   (`Target.createTarget` + `Emulation.setFocusEmulationEnabled`, search `from:<domain>` in the right
   `/u/N/` account), measure, close it. Don't navigate the user's own tabs.
 - **Gmail selectors** the extension depends on: `.a3s` (message body), `h2.hP` (subject),
-  `[g_editable="true"]` (draft editor; zoom its parent, never the editor), and the tab title
-  `<view> - <address> - <Gmail or org name>` (account).
+  `[g_editable="true"]` (draft editor; zoom its parent, never the editor), `[role="dialog"]` + its
+  shown `h2` (compose window and its title: the bar goes there for a full-screen compose or when no
+  conversation is open), and the tab title `<view> - <address> - <Gmail or org name>` (account).
   Check them live before changing any.
 - **One size, one level**: every message's text, the subject and drafts render at `BASE` (14px) times
   one reading level per account. No per-sender levels (removed in 1.4 at the user's direction:

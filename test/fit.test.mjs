@@ -54,20 +54,26 @@ for (const z of [0.9, 1.3, 1.7, 3]) {
     rmSync(prof, { recursive: true, force: true });
   }
 }
-// Compose window, no conversation: the keys change the level for the draft,
-// and go back to Chrome once it's closed
-{
+// Compose windows (test/compose.html). Popup, no conversation: the keys change
+// the level for the draft and go back to Chrome once it's closed; the bar sits
+// at the start of the compose title, which moves right for it. Full-screen
+// compose over a conversation: the bar moves from the pane to the compose, and
+// back when the compose is minimised.
+for (const q of ['', '?full=1']) {
   const prof = mkdtempSync(join(tmpdir(), 'gpz-compose-'));
   try {
     const dom = execFileSync(CHROME, ['--headless=new', `--user-data-dir=${prof}`, '--allow-file-access-from-files',
-      '--virtual-time-budget=5000', '--window-size=1000,1000', '--dump-dom', `file://${join(dirname(page), 'compose.html')}`],
+      '--virtual-time-budget=5000', '--window-size=1000,1000', '--dump-dom', `file://${join(dirname(page), 'compose.html')}${q}`],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     const r = JSON.parse(dom.match(/COMPOSE (\{.*?\})<\/pre>/s)[1].replace(/&quot;/g, '"'));
+    const placed = r.bar === 'title' && r.barWidth > 0 && r.pad === `${r.barWidth + 10}px`;
     // wrapper zoom = level x 14px base / 13px editor text
-    const ok = r.start === '1.29' && r.plus && r.afterPlus === '1.4' && r.afterPlus2 === '1.51' && r.minus
-      && r.afterMinus === '1.4' && r.zero && r.afterZero === '1.08' && r.editorStyleZoom === '' && !r.noDraftPrevented;
+    const ok = placed && r.start === '1.29' && (r.full
+      ? r.minimised === 'pane' && r.padAfter === ''
+      : r.plus && r.afterPlus === '1.4' && r.afterPlus2 === '1.51' && r.minus && r.afterMinus === '1.4'
+        && r.zero && r.afterZero === '1.08' && r.editorStyleZoom === '' && !r.noDraftPrevented && r.closed === 'hidden');
     if (!ok) failed++;
-    console.log(`${ok ? 'ok  ' : 'FAIL'} compose ${JSON.stringify(r)}`);
+    console.log(`${ok ? 'ok  ' : 'FAIL'} compose${q ? ' full-screen' : ''} ${JSON.stringify(r)}`);
   } finally {
     rmSync(prof, { recursive: true, force: true });
   }
