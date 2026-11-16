@@ -78,6 +78,25 @@ for (const q of ['', '?full=1']) {
     rmSync(prof, { recursive: true, force: true });
   }
 }
+// Gmail's slow :has() rules (test/has.html): non-subject :has() with no anchor on
+// the page set aside, the rest untouched, back as soon as the anchor appears, set
+// aside again a minute after it's gone
+{
+  const prof = mkdtempSync(join(tmpdir(), 'gpz-has-'));
+  try {
+    const dom = execFileSync(CHROME, ['--headless=new', `--user-data-dir=${prof}`, '--allow-file-access-from-files',
+      '--virtual-time-budget=90000', '--dump-dom', `file://${join(dirname(page), 'has.html')}`],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const r = JSON.parse(dom.match(/HAS (\{.*?\})<\/pre>/s)[1].replace(/&quot;/g, '"'));
+    const want = [':not(*)', '.real:has(:focus-visible) .x', ':not(*)', '.real:has(.cls) .y', '.keep', '.sub:has(:hover)', ':not(*)', ':not(*)', ':not(*)'];
+    const ok = JSON.stringify(r.parked) === JSON.stringify(want) && /:has\(/.test(r.lateRule) && r.lateColor === 'rgb(1, 2, 3)'
+      && /:has\(/.test(r.after20s) && r.after75s === ':not(*)';
+    if (!ok) failed++;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} has ${JSON.stringify(r)}`);
+  } finally {
+    rmSync(prof, { recursive: true, force: true });
+  }
+}
 // Upgrade from per-sender levels: median becomes the level, senders deleted
 {
   const prof = mkdtempSync(join(tmpdir(), 'gpz-migrate-'));

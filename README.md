@@ -25,6 +25,12 @@ message, leaving the inbox list, sidebars and toolbars alone.
   compose, or only a draft open, the control sits at the top-left of the compose window's title bar.
 - **Wide emails fit.** When zoomed in, fixed-width layouts reflow to the pane; if something still
   sticks out (an Outlook table, a no-wrap signature) only that part is shrunk to fit.
+- **Long threads stay responsive.** In a long thread with a big draft, stock Gmail can stall for
+  seconds per keystroke or scroll: hundreds of its CSS `:has()` rules make Chrome restyle the whole
+  conversation whenever focus, a class or an attribute changes. The extension sets aside the ones that
+  can't match anything on the page (their anchor element isn't there) and puts each back the moment
+  its element appears, so nothing looks different. Measured on a 70-message thread with a large
+  forward: scrolling about 7× faster, the worst keystroke delays about 5× shorter.
 - Hover the control for the shortcuts; the version is in the toolbar icon's right-click menu.
 - Before 1.4 the level was per sender. 1.4 starts each account at the median of its old sender
   levels and deletes them, locally and on the server.
@@ -68,6 +74,10 @@ message, leaving the inbox list, sidebars and toolbars alone.
   title right) when that window covers the pane or no conversation is open. Gmail is a single-page app, so all of this re-runs every
   300 ms. The DOM is built with `createElement` and styled through CSSOM only, because Gmail enforces
   Trusted Types and a strict CSP.
+- Speed: `content.js` reads Gmail's stylesheets once (then only rules added later), finds `:has()`
+  rules of the form `.X:has(…) .Y` and, for those whose anchor (`.X`) is on no element, removes that
+  selector from the rule's list (`:not(*)` if nothing is left). A `MutationObserver` puts it back
+  before the next frame when an `.X` element appears; it's set aside again after a minute gone.
 - `content.css` zooms `h2.hP` (subject) and `.a3s` (message body) by default and holds the reflow
   rules (`.gpz-fit`, `.gpz-fit2`) and the control's style.
 - Settings are one document per Gmail account, `{ d: [zoom, t], x: t }` (level, deletion time; `s`

@@ -11,6 +11,9 @@
   while testing. To look at a specific thread, open it in a temporary background tab
   (`Target.createTarget` + `Emulation.setFocusEmulationEnabled`, search `from:<domain>` in the right
   `/u/N/` account), measure, close it. Don't navigate the user's own tabs.
+- **Never click or type in a real draft** (the Send button sits right under the text). Type only in a
+  throwaway draft with no recipients (an inline Forward or a blank compose), then discard it and check
+  Drafts. In real drafts use JS focus, arrow keys and wheel scrolling only.
 - **Gmail selectors** the extension depends on: `.a3s` (message body), `h2.hP` (subject),
   `[g_editable="true"]` (draft editor; zoom its parent, never the editor), `[role="dialog"]` + its
   shown `h2` (compose window and its title: the bar goes there for a full-screen compose or when no
@@ -19,6 +22,15 @@
 - **One size, one level**: every message's text, the subject and drafts render at `BASE` (14px) times
   one reading level per account. No per-sender levels (removed in 1.4 at the user's direction:
   uniform size across all mail beats per-sender tuning); don't reintroduce per-message variation.
+- **Speed (Gmail's `:has()` rules)**: lag in long threads with big drafts is Gmail's CSS, not our
+  tick: non-subject `:has()` rules make Chrome restyle the whole conversation on focus/class/attribute
+  changes. `content.js` (`speedUp`) sets aside only selectors whose anchor class/id is on no element
+  (so they can't match), restores them in the `MutationObserver` before the next frame, re-parks after
+  a minute gone, and never rewrites more often than that (each selector change re-reads Gmail's 34k-rule
+  sheet). Never park a selector that could match. Test: `test/has.html`. To A/B on live Gmail, add
+  hidden decoy elements with the parked anchor classes (restores everything) in a temp tab.
+- **No forced layout in idle ticks**: `tick` runs every 300 ms; read sizes (`offsetWidth`,
+  `getBoundingClientRect`) only when there's something to place or zoom.
 - **Sync**: the server only ever sees a SHA-256 hash of `gpz1|<address>` (the account key) and the
   level. Never send or log a plaintext address, and don't read sender addresses.
   The merge rules exist twice (`content.js` `mergeInto`, `server/zoom/merge.js`): change both together.

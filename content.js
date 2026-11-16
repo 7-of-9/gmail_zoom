@@ -417,10 +417,10 @@
   function nudge(title) {
     if (nudged && nudged !== title) nudged.style.removeProperty('padding-left');
     nudged = title;
-    const px = `${bar.offsetWidth + 10}px`;
-    if (title && bar.offsetWidth && title.style.getPropertyValue('padding-left') !== px) {
-      title.style.setProperty('padding-left', px, 'important');
-    }
+    if (!title) return; // measure only when there's a title to move (forces layout)
+    const w = bar.offsetWidth;
+    const px = `${w + 10}px`;
+    if (w && title.style.getPropertyValue('padding-left') !== px) title.style.setProperty('padding-left', px, 'important');
   }
 
   let lastPos = null;
@@ -437,10 +437,201 @@
     nudge(at && at.title);
   }
 
+  // ---- speed: Gmail's slow :has() rules -------------------------------------
+  // Gmail's CSS has hundreds of rules like `.X:has(:focus-visible) :focus-visible`
+  // or `.X:has(.Y) img`: :has() on an ancestor, styling its descendants. Chrome
+  // can't invalidate those precisely, so focus, attribute and class changes
+  // under a :has() container restyle large parts of the conversation (16k
+  // elements, ~100 ms, several times per keystroke and scroll step in a long
+  // thread with a big draft: seconds of lag). Most of these rules are for UI
+  // that isn't on the page (no element has their anchor class), so they match
+  // nothing: their selectors are set aside, and put back the moment an anchor
+  // element appears (in the mutation callback, before it's drawn).
+  const NEVER = ':not(*)';
+
+  // Split at top-level `ch` (outside brackets and quotes).
+  function splitTop(s, ch) {
+    const out = [];
+    let depth = 0, quote = null, cur = '';
+    for (const c of s) {
+      if (quote) { cur += c; if (c === quote) quote = null; continue; }
+      if (c === '"' || c === "'") quote = c;
+      else if (c === '(' || c === '[') depth++;
+      else if (c === ')' || c === ']') depth--;
+      if (c === ch && depth === 0) { out.push(cur); cur = ''; } else cur += c;
+    }
+    out.push(cur);
+    return out;
+  }
+
+  // One complex selector: the class/id its non-subject :has() hangs on (".X" in
+  // ".X:has(.Z) .Y"), or null when it has none or can't be read.
+  function hasAnchor(sel) {
+    const s = sel.trim();
+    let depth = 0, quote = null, start = 0;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (quote) { if (c === quote) quote = null; continue; }
+      if (c === '"' || c === "'") { quote = c; continue; }
+      if (c === '(' || c === '[') { depth++; continue; }
+      if (c === ')' || c === ']') { depth--; continue; }
+      if (depth) continue;
+      if (c === ' ' || c === '>' || c === '+' || c === '~') { start = i + 1; continue; }
+      if (!s.startsWith(':has(', i)) continue;
+      let j = i + 5;
+      for (let d = 1; j < s.length && d; j++) { if (s[j] === '(') d++; else if (s[j] === ')') d--; }
+      let k = j;
+      for (let d = 0; k < s.length; k++) {
+        const c2 = s[k];
+        if (c2 === '(' || c2 === '[') d++;
+        else if (c2 === ')' || c2 === ']') d--;
+        else if (!d && (c2 === ' ' || c2 === '>' || c2 === '+' || c2 === '~')) break;
+      }
+      if (!/\S/.test(s.slice(k))) { i = j - 1; continue; }
+      return topClass(s.slice(start, k));
+    }
+    return null;
+  }
+
+  // First class or id at the top level of a compound (not inside :is(), [..]
+  // and the like), if it parses cleanly.
+  function topClass(compound) {
+    let depth = 0, quote = null;
+    for (let i = 0; i < compound.length; i++) {
+      const c = compound[i];
+      if (quote) { if (c === quote) quote = null; continue; }
+      if (c === '"' || c === "'") { quote = c; continue; }
+      if (c === '(' || c === '[') { depth++; continue; }
+      if (c === ')' || c === ']') { depth--; continue; }
+      if (depth || (c !== '.' && c !== '#')) continue;
+      const m = compound.slice(i).match(/^[.#][\w-]+/);
+      if (!m || compound[i + m[0].length] === '\\') return null;
+      try { document.documentElement.matches(m[0]); } catch { return null; }
+      return m[0];
+    }
+    return null;
+  }
+
+  const hasRules = [];               // { rule, orig, parts: [{ text, anchor }], set }
+  const seenRule = new WeakSet();
+  const seenSheet = new WeakMap();   // sheet -> rule count when last read
+  const absent = new Set();          // anchors not on the page: their selectors are set aside
+  const known = new Set();           // every anchor looked up so far
+  const back = new Map();            // anchors that showed up later -> times seen gone since
+  let parkedSel = '';                // :is(absent anchors), for the mutation callback
+
+  // New :has() rules since last time; returns their anchors not yet looked up.
+  // Only rules added after the last read are walked (Gmail appends), so this is
+  // cheap after the first time; a rule missed here just isn't sped up.
+  function readSheets() {
+    const fresh = new Set();
+    const take = (r) => {
+      if (!r.selectorText || seenRule.has(r) || !r.selectorText.includes(':has(')) return;
+      seenRule.add(r);
+      const parts = splitTop(r.selectorText, ',').map((text) => ({ text, anchor: hasAnchor(text) }));
+      if (!parts.some((p) => p.anchor)) return;
+      hasRules.push({ rule: r, orig: r.selectorText, parts, set: r.selectorText });
+      for (const p of parts) if (p.anchor && !known.has(p.anchor)) fresh.add(p.anchor);
+    };
+    const walk = (rules, from = 0) => {
+      for (let i = from; i < rules.length; i++) {
+        const r = rules[i];
+        if (r.selectorText) take(r); else if (r.cssRules) walk(r.cssRules);
+      }
+    };
+    for (const sh of document.styleSheets) {
+      let rules;
+      try { rules = sh.cssRules; } catch { continue; } // cross-origin
+      const had = seenSheet.get(sh);
+      if (had === rules.length) continue;
+      seenSheet.set(sh, rules.length);
+      walk(rules, had !== undefined && had < rules.length ? had : 0);
+    }
+    return fresh;
+  }
+
+  // Which of these anchors are on the page (one pass over the DOM).
+  function present(anchors) {
+    const here = new Set();
+    if (!anchors.length) return here;
+    for (const el of document.querySelectorAll(`:is(${anchors.join(',')})`)) {
+      for (const a of anchors) if (!here.has(a) && el.matches(a)) here.add(a);
+    }
+    return here;
+  }
+
+  // Write each rule's selector list for the current set of absent anchors.
+  function applyHas() {
+    for (const h of hasRules) {
+      const keep = h.parts.filter((p) => !p.anchor || !absent.has(p.anchor));
+      const text = keep.length === h.parts.length ? h.orig : keep.length ? keep.map((p) => p.text).join(',') : NEVER;
+      if (h.set === text) continue;
+      try { h.rule.selectorText = text; h.set = text; } catch { /* rule gone */ }
+    }
+    parkedSel = absent.size ? `:is(${[...absent].join(',')})` : '';
+  }
+
+  // Put rules back as soon as one of their anchors shows up.
+  function unpark(nodes) {
+    const els = nodes.flatMap((n) => [...(n.matches(parkedSel) ? [n] : []), ...n.querySelectorAll(parkedSel)]);
+    let changed = false;
+    for (const a of absent) {
+      if (els.some((el) => el.matches(a))) { absent.delete(a); back.set(a, 0); changed = true; }
+    }
+    if (changed) applyHas();
+  }
+  new MutationObserver((records) => {
+    if (!parkedSel) return;
+    const hits = [];
+    for (const m of records) {
+      if (m.type === 'attributes') { if (m.target.matches(parkedSel)) hits.push(m.target); continue; }
+      for (const n of m.addedNodes) if (n.nodeType === 1 && (n.matches(parkedSel) || n.querySelector(parkedSel))) hits.push(n);
+    }
+    if (hits.length) unpark(hits);
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id'] });
+
+  // Every 10 s: new rules, and anchors that came and went (dialogs, menus).
+  // An anchor that came back is set aside again only after a minute gone, so
+  // opening and closing a menu doesn't flip rules back and forth (each flip
+  // makes Chrome re-read the whole sheet). Reading the sheets and looking the
+  // anchors up happen on separate ticks, so neither blocks for long (the first
+  // read of Gmail's 34k rules takes ~50 ms).
+  let hasAt = 0;
+  let look = null;       // anchors to look up on the next tick
+  let grew = false;      // new rules read: write selectors even if no anchor changed
+  function speedUp() {
+    if (look) {
+      const here = present(look);
+      let changed = false;
+      for (const a of look) {
+        if (here.has(a)) { if (back.has(a)) back.set(a, 0); known.add(a); continue; }
+        if (back.has(a)) {
+          if (back.get(a) < 5) { back.set(a, back.get(a) + 1); continue; }
+          back.delete(a);
+        }
+        known.add(a);
+        absent.add(a);
+        changed = true;
+      }
+      look = null;
+      if (changed || grew) applyHas();
+      grew = false;
+      return;
+    }
+    if (Date.now() - hasAt < 10000) return;
+    hasAt = Date.now();
+    const had = hasRules.length;
+    const next = [...readSheets(), ...back.keys()];
+    grew = hasRules.length > had;
+    if (next.length) look = next;
+    else if (grew) { applyHas(); grew = false; }
+  }
+
   // ---- main loop (Gmail is a SPA: panes come and go without events) ---------
   function tick() {
     if (!bar.isConnected && document.body) document.body.append(bar);
     findAccount();
+    speedUp();
     const z = level();
     if (document.documentElement.style.getPropertyValue(VAR) !== String(z)) {
       document.documentElement.style.setProperty(VAR, String(z));

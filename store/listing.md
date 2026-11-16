@@ -9,7 +9,8 @@ made by `./build.mjs --zip`.
 - Item ID `egpapgddflnnnhokjchhinhokpgchmnf`, listing https://chromewebstore.google.com/detail/egpapgddflnnnhokjchhinhokpgchmnf
 - 1.3.8 submitted 2026-11-12 (replaced 1.3.6 before review), publishes automatically when approved.
 - Next store update (after 1.3.8 is approved): upload the current package and re-paste the description
-  (it now mentions drafts following the zoom, added in 1.3.9, and draft-only zoom keys, 1.3.10). Updates: upload a new
+  (it now mentions drafts following the zoom, added in 1.3.9, draft-only zoom keys, 1.3.10, and
+  the long-thread speed-up, 1.4.3+). Updates: upload a new
   `./build.mjs --zip` package on the item's Package tab, then Submit for review.
 - The Test instructions tab has no credentials (Chrome autofill put some there once; clear them).
 
@@ -60,6 +61,9 @@ Chrome's zoom blows up everything: the inbox list, the sidebars, the toolbars. P
 
 • Wide emails fit. Fixed-width newsletters and Outlook tables reflow to the pane instead of running
   off the side.
+
+• Long threads stay fast. Stock Gmail can stall for seconds per keystroke in a long thread with a
+  big draft; Pane Zoom sets aside the Gmail styles behind it that don't apply to what's on screen.
 
 Privacy
 

@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- Gmail's slow :has() rules: non-subject :has() selectors whose anchor
+     isn't on the page are set aside, everything else is left alone, and a rule
+     comes back as soon as its anchor appears, and is set aside again a minute
+     after it's gone. Fake content only.
+     Run: node test/fit.test.mjs -->
+<meta charset="utf-8">
+<title>Inbox - someone@example.com - Mail</title>
+<style>
+  .ghost:has(:focus-visible) :focus-visible { outline: 3px solid red; }
+  .real:has(:focus-visible) .x { color: red; }
+  .ghost2:has(.cls) .y { color: red; }
+  .real:has(.cls) .y { color: red; }
+  .ghost3:has([data-a="1"]) .z > *, .keep { color: blue; }
+  .sub:has(:hover) { color: green; }
+  [title="a.b#c"].ghost4:has(:hover) .w { color: red; }
+  @media screen { .ghost5:has(:checked) + .v { color: red; } }
+  .late:has([data-on]) .t { color: rgb(1, 2, 3); }
+</style>
+<div class="real"><span class="x">x</span></div>
+<div class="keep">keep</div>
+<div id="slot"></div>
+<pre id="out"></pre>
+<link rel="stylesheet" href="../content.css">
+<script src="../content.js"></script>
+<script>
+  const rules = () => [...document.styleSheets[0].cssRules].flatMap((r) => r.selectorText ? [r] : [...r.cssRules]).map((r) => r.selectorText);
+  setTimeout(() => {
+    const r = { parked: rules() };
+    // the anchor of a set-aside rule appears: the rule is back before the next frame
+    const late = document.createElement('div');
+    late.className = 'late';
+    late.innerHTML = '<span data-on="1"></span><span class="t">t</span>';
+    document.getElementById('slot').append(late);
+    Promise.resolve().then(() => {
+      r.lateRule = rules().find((s) => s.includes('late'));
+      r.lateColor = getComputedStyle(late.querySelector('.t')).color;
+      // gone again: set aside after a minute (not straight away)
+      late.remove();
+      setTimeout(() => { r.after20s = rules()[8]; }, 20000);
+      setTimeout(() => { r.after75s = rules()[8]; document.getElementById('out').textContent = 'HAS ' + JSON.stringify(r); }, 75000);
+    });
+  }, 800);
+</script>
