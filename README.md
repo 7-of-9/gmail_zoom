@@ -60,6 +60,9 @@ message, leaving the inbox list, sidebars and toolbars alone.
   if a local CDP bridge is available (`~/.claude/tools/cdp.mjs` or `$CDP_BRIDGE`), reloads the
   extension in Chrome and reloads Gmail tabs that have no draft open. `--no-reload` only bumps;
   `--zip` also writes the store upload `dist/pane-zoom-for-gmail-<version>.zip`.
+- Install the unpacked extension yourself (Load unpacked) and let the build only reload it, as it
+  does with `chrome://extensions`' own reload. Don't install it with CDP's `Extensions.loadUnpacked`:
+  Chrome deletes extensions installed that way the next time it starts.
 - Tests: `node test/fit.test.mjs` (zoom, fit and text sizes on a mock pane in headless Chrome),
   `node test/sha256.test.mjs` (the in-page SHA-256 against Node's), `node --test server/` (merge
   rules).

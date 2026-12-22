@@ -4,6 +4,12 @@
   the toolbar icon's right-click menu and its hover title), reloads the unpacked
   extension in Chrome through the local CDP bridge (`~/.claude/tools/cdp.mjs`) and reloads Gmail tabs
   that have no draft open. Never hand over a change without building it.
+- **Never install or reload the extension with CDP `Extensions.loadUnpacked`.** Chrome flags those
+  installs `INSTALLED_VIA_CDP` and deletes them at its next start (it vanished twice, on Chrome
+  updates). The install is the user's own Load unpacked in `chrome://extensions`; `build.mjs` reloads it
+  with `chrome.developerPrivate.reload` from a background `chrome://extensions` tab (that reload
+  re-installs it the normal way, which also clears the CDP flag) and warns if the flag is still there. If it's missing, the user does Load unpacked once (native folder
+  picker: Cmd+Shift+G, paste the repo path).
 - **Tests before landing**: `node test/fit.test.mjs`, `node test/sha256.test.mjs`, `node --test server/`.
   A fit or text-size bug seen in real mail gets a fake-content case in `test/fit.html` first.
 - **Verify on live Gmail through the bridge**, not only on mock pages. Read structure, zoom values,
