@@ -25,6 +25,20 @@
   shown `h2` (compose window and its title: the bar goes there for a full-screen compose or when no
   conversation is open), and the tab title `<view> - <address> - <Gmail or org name>` (account).
   Check them live before changing any.
+- **Outlook on the web selectors** (`SITE` in `content.js`; hosts in the manifest's matches and
+  `build.mjs`): `[id^="UniqueMessageBody"]` (message body; its aria-label "Message body" is also the
+  editor's, so never select by label), `[role="heading"][id$="_SUBJECT"]` (subject: the bar goes at
+  its start and it gets `padding-left` divided by its zoom), `[id^="editorParent_"] >
+  [contenteditable="true"]` (editor; zoom `editorParent_N`), the nearest text input just above the
+  editor (Subject field: the bar's spot for a new message on its own, clear of Send), and
+  `[id^="primaryMailboxRoot_"][title]` (account address; the tab title has only the name). Test:
+  `test/outlook.html`.
+- **Outlook test drafts**: closing a tab with a reply or forward open saves it as a draft, so press the
+  compose's Discard button (then the confirm dialog's Discard) before closing, and check Drafts by
+  list rows (`[role=option]` text, e.g. an `FW:` marker), never by opening a row: opening one of the
+  user's drafts in a second tab can race their own edits. Use Sent Items for reading tests (nothing
+  gets marked read). Screenshots of background tabs don't match the page layout there: verify
+  placement with `getBoundingClientRect`.
 - **One size, one level**: every message's text, the subject and drafts render at `BASE` (14px) times
   one reading level per account. No per-sender levels (removed in 1.4 at the user's direction:
   uniform size across all mail beats per-sender tuning); don't reintroduce per-message variation.

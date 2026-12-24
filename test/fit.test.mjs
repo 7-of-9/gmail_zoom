@@ -3,6 +3,7 @@
 // every message body keeps the asked-for zoom and nothing sticks out.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,6 +75,33 @@ for (const q of ['', '?full=1']) {
         && r.zero && r.afterZero === '1.08' && r.editorStyleZoom === '' && !r.noDraftPrevented && r.closed === 'hidden');
     if (!ok) failed++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} compose${q ? ' full-screen' : ''} ${JSON.stringify(r)}`);
+  } finally {
+    rmSync(prof, { recursive: true, force: true });
+  }
+}
+// Outlook on the web (test/outlook.html): account from the folder list, subject,
+// bodies and drafts at one size, the bar on the subject line (or, with only a new
+// message open, on its Subject field), zoom keys.
+for (const q of ['', '?new=1']) {
+  const prof = mkdtempSync(join(tmpdir(), 'gpz-outlook-'));
+  try {
+    const dom = execFileSync(CHROME, ['--headless=new', `--user-data-dir=${prof}`, '--allow-file-access-from-files',
+      '--virtual-time-budget=5000', '--window-size=1200,900', '--dump-dom', `file://${join(dirname(page), 'outlook.html')}${q}`],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const r = JSON.parse(dom.match(/OUTLOOK (\{.*?\})<\/pre>/s)[1].replace(/&quot;/g, '"'));
+    const key = createHash('sha256').update('gpz1|someone@example.com').digest('base64url');
+    const acctOk = r.keys.includes(`gmailPaneZoom.v3.${key}`) && r.last === key;
+    const pad = (z) => `${Math.round((r.barWidth + 10) / z)}px`;
+    // editor wrapper zoom = level x 14px base / 16px editor text
+    const ok = acctOk && r.barWidth > 0 && r.wrap === '1.05' && (r.new
+      ? r.bar === 'field' && r.fieldPad === pad(1) && r.plus && r.afterPlus === '1.14' && r.zero && r.afterZero === '0.88'
+        && r.closed === 'hidden' && !r.noDraftPrevented
+      : r.bar === 'subject' && r.subjectZoom === '1.2' && r.subjectSize === '14px' && r.subjectPad === pad(1.2)
+        && r.bodyZoom === '1.2' && r.smallSize === '14px' && r.wideFits && /gpz-fit/.test(r.wideFit) && r.editorZoom === ''
+        && r.plus && r.afterPlus === '1.3' && r.wrapAfterPlus === '1.14' && r.minus && r.afterMinus === '1.2'
+        && r.zero && r.afterZero === '1' && r.barAfter === 'subject' && r.subjectPadAfter === pad(1));
+    if (!ok) failed++;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} outlook${q ? ' new message' : ''} ${JSON.stringify(r)}`);
   } finally {
     rmSync(prof, { recursive: true, force: true });
   }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Build: bump the patch version, re-render icons if the SVG changed, then (if
 // the local CDP bridge is available) reload the unpacked extension in Chrome
-// and reload Gmail tabs that don't have a draft open.
+// and reload Gmail and Outlook tabs that don't have a draft open.
 //   ./build.mjs              bump + reload
 //   ./build.mjs --no-reload  bump only
 //   ./build.mjs --zip        also write dist/pane-zoom-for-gmail-<version>.zip
@@ -90,12 +90,16 @@ try {
   }
 } catch { /* not macOS Chrome: skip the check */ }
 
+// Mail tabs the extension runs in (manifest content_scripts matches).
+const MAIL = /^https:\/\/(mail\.google\.com|outlook\.(cloud\.microsoft|office\.com|office365\.com|live\.com))\//;
+const DRAFT = '[g_editable="true"], [id^="editorParent_"] [contenteditable="true"]'; // Gmail, Outlook
 for (const t of await cdp.targets('page')) {
-  if (!t.url.startsWith('https://mail.google.com/')) continue;
+  if (!MAIL.test(t.url)) continue;
+  const name = t.url.includes('google') ? 'Gmail' : 'Outlook';
   const { sessionId } = await cdp.attach(t.targetId);
   try {
-    if (await cdp.evaluate(sessionId, '!!document.querySelector(\'[g_editable="true"]\')')) {
-      console.log('Gmail tab with a draft open: not reloaded');
+    if (await cdp.evaluate(sessionId, `!!document.querySelector(${JSON.stringify(DRAFT)})`)) {
+      console.log(`${name} tab with a draft open: not reloaded`);
       continue;
     }
     // Page.reload can be dropped silently (seen on a tab idle for days): check, and retry once.
@@ -109,7 +113,7 @@ for (const t of await cdp.targets('page')) {
     };
     await cdp.send('Page.reload', {}, sessionId);
     if (!(await reloaded())) { await cdp.send('Page.reload', {}, sessionId); }
-    console.log((await reloaded()) ? 'Gmail tab reloaded' : 'Gmail tab did not reload: reload it by hand');
+    console.log((await reloaded()) ? `${name} tab reloaded` : `${name} tab did not reload: reload it by hand`);
   } finally {
     await cdp.detach(sessionId);
   }

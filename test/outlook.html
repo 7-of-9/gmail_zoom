@@ -1,0 +1,93 @@
+<!doctype html>
+<html data-gpz-site="outlook">
+<!-- Outlook on the web (outlook.cloud.microsoft and the other Outlook hosts).
+     Fake content only. Run: node test/fit.test.mjs
+     default : a conversation in the reading pane with a reply being written:
+               subject heading, two message bodies (one too wide when zoomed),
+               the reply's Send button, Subject field and editor. The bar sits
+               at the start of the subject line.
+     ?new=1  : a new message on its own (no conversation): the bar sits at the
+               start of its Subject field, clear of Send. -->
+<meta charset="utf-8">
+<title>Inbox - Someone - Outlook</title>
+<style>
+  body { margin: 0; font: 14px "Segoe UI", Arial, sans-serif; }
+  #nav { position: fixed; left: 0; top: 0; width: 220px; bottom: 0; }
+  #ReadingPaneContainerId { position: fixed; left: 400px; top: 60px; right: 0; bottom: 0; overflow: hidden; }
+  .head { padding: 12px 26px; height: 30px; }
+  .head span { font-size: 20px; font-weight: 600; }
+  #scroller { position: absolute; top: 60px; left: 0; right: 0; bottom: 0; overflow-y: auto; padding: 0 20px; }
+  [id^="UniqueMessageBody"] { font-size: 15px; margin: 12px 0; }
+  .send { display: block; margin: 10px 0; width: 78px; height: 31px; }
+  .subj { display: block; width: 90%; height: 31px; border: 0; font-size: 14px; }
+  [id^="editorParent_"] [contenteditable] { font-size: 16px; min-height: 100px; }
+</style>
+<script>
+  localStorage.setItem('gmailPaneZoom.v2', JSON.stringify({ def: 1.2, senders: {} }));
+</script>
+<div id="nav"><div id="primaryMailboxRoot_00000000-0000-0000-0000-000000000000" title="Someone@Example.com" data-folder-name="someone@example.com">Someone</div></div>
+<div id="ReadingPaneContainerId">
+  <div class="head" id="head"><span role="heading" aria-level="3" id="CONV_abc_SUBJECT">A conversation subject</span></div>
+  <div id="scroller">
+    <div id="UniqueMessageBody_1" aria-label="Message body"><p>First message, regular text.</p><p id="small" style="font-size:10px">small print</p></div>
+    <div id="UniqueMessageBody_2" aria-label="Message body"><table width="900" style="width:900px"><tr><td>A fixed-width table, too wide for the pane once zoomed in.</td></tr></table></div>
+    <div id="compose">
+      <button class="send" type="button">Send</button>
+      <input class="subj" id="subj" type="text" aria-label="Subject" value="RE: A conversation subject">
+      <div id="editorParent_1"><div contenteditable="true" role="textbox" aria-label="Message body">A reply being written.</div></div>
+    </div>
+  </div>
+</div>
+<pre id="out"></pre>
+<script>
+  if (location.search.includes('new')) {
+    document.getElementById('head').remove();
+    for (const b of document.querySelectorAll('[id^="UniqueMessageBody"]')) b.remove();
+  }
+</script>
+<link rel="stylesheet" href="../content.css">
+<script src="../content.js"></script>
+<script>
+  const press = (key, code) => {
+    const e = new KeyboardEvent('keydown', { key, code, metaKey: true, bubbles: true, cancelable: true });
+    window.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  const $ = (id) => document.getElementById(id);
+  const wrap = () => $('editorParent_1').style.zoom;
+  // where the bar is: 'subject' (start of the subject line), 'field' (start of the Subject field), 'hidden' or x,y
+  const barAt = () => {
+    const bar = $('gpz-bar');
+    if (!bar.classList.contains('gpz-on')) return 'hidden';
+    const b = bar.getBoundingClientRect();
+    const at = (el) => { if (!el) return false; const r = el.getClientRects()[0]; return Math.round(b.left) === Math.round(r.left) && Math.abs((b.top + b.height / 2) - (r.top + r.height / 2)) <= 1; };
+    if (at($('CONV_abc_SUBJECT'))) return 'subject';
+    if (at($('subj'))) return 'field';
+    return `${Math.round(b.left)},${Math.round(b.top)}`;
+  };
+  const done = (r) => { $('out').textContent = 'OUTLOOK ' + JSON.stringify(r); };
+  setTimeout(() => {
+    const isNew = location.search.includes('new');
+    const keys = Object.keys(localStorage).filter((k) => k.startsWith('gmailPaneZoom.v3.')).sort();
+    const r = { new: isNew, keys, last: localStorage.getItem('gmailPaneZoom.v3.last'), bar: barAt(), barWidth: $('gpz-bar').offsetWidth, wrap: wrap() };
+    if (isNew) {
+      r.fieldPad = $('subj').style.paddingLeft;
+      r.plus = press('=', 'Equal'); r.afterPlus = wrap();
+      r.zero = press('0', 'Digit0'); r.afterZero = wrap();
+      $('compose').remove();
+      setTimeout(() => { r.closed = barAt(); r.noDraftPrevented = press('=', 'Equal'); done(r); }, 400);
+      return;
+    }
+    const s = $('CONV_abc_SUBJECT');
+    r.subjectZoom = s.style.zoom; r.subjectSize = getComputedStyle(s).fontSize; r.subjectPad = s.style.paddingLeft;
+    r.bodyZoom = $('UniqueMessageBody_1').style.zoom;
+    r.smallSize = getComputedStyle($('small')).fontSize;
+    const b2 = $('UniqueMessageBody_2');
+    r.wideFits = b2.scrollWidth <= b2.clientWidth + 1; r.wideFit = b2.className;
+    r.editorZoom = document.querySelector('[contenteditable]').style.zoom;
+    r.plus = press('=', 'Equal'); r.afterPlus = s.style.zoom; r.wrapAfterPlus = wrap();
+    r.minus = press('-', 'Minus'); r.afterMinus = s.style.zoom;
+    r.zero = press('0', 'Digit0'); r.afterZero = s.style.zoom;
+    setTimeout(() => { r.barAfter = barAt(); r.subjectPadAfter = s.style.paddingLeft; done(r); }, 400);
+  }, 1500);
+</script>

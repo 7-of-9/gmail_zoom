@@ -1,10 +1,12 @@
-// Pane Zoom for Gmail: floating − / + at the top-left of the reading pane that
-// zoom only the open conversation (subject + message bodies) and drafts.
+// Pane Zoom for Gmail (and Outlook on the web): floating − / + at the top-left
+// of the reading pane that zoom only the open conversation (subject + message
+// bodies) and drafts.
 //
 // - One text size everywhere: every message's text, the subject and drafts are
 //   set to one base size (BASE), so all mail reads alike, then zoomed by one
-//   reading level. The level is per Gmail account and synced across your
-//   machines with no login: the Gmail account you're in is the identity.
+//   reading level. The level is per mail account and synced across your
+//   machines with no login: the account you're in is the identity.
+// - Gmail and Outlook get the same features; SITE below holds what differs.
 // - Zoomed fixed-width HTML emails are reflowed to the pane width; anything
 //   that still won't fit is shrunk on its own (see fitBody).
 // - Shortcuts: Cmd+= / Cmd+- / Cmd+0 (Ctrl on Windows/Linux), Shift optional.
@@ -25,6 +27,17 @@
   const MAX = 3;
   const STEP = 0.1;
   const SYNC_EVERY = 5 * 60 * 1000;   // while the tab is visible
+
+  // ---- which site: Gmail or Outlook on the web ------------------------------
+  //   body    : one message's content (Outlook's editor is also labelled
+  //             "Message body", so its id is used, not the label)
+  //   subject : the open conversation's subject
+  //   editor  : a draft's text; its parent gets the zoom, never the editor
+  const OUTLOOK = /(^|\.)outlook\.(cloud\.microsoft|office\.com|office365\.com|live\.com)$/.test(location.hostname)
+    || document.documentElement.dataset.gpzSite === 'outlook'; // test pages
+  const SITE = OUTLOOK
+    ? { body: '[id^="UniqueMessageBody"]', subject: '[role="heading"][id$="_SUBJECT"]', editor: '[id^="editorParent_"] > [contenteditable="true"]' }
+    : { body: '.a3s', subject: 'h2.hP', editor: '[g_editable="true"]' };
 
   const clamp = (z) => Math.min(MAX, Math.max(MIN, Math.round(z * 100) / 100));
   const pctText = (z) => `${Math.round(z * 100)}%`;
@@ -75,10 +88,17 @@
   }
   const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-  // ---- which Gmail account ----------------------------------------------
+  // ---- which account -------------------------------------------------------
   // Gmail's tab title is "<view> - <address> - <Gmail or the org's name>".
+  // Outlook's title has your name, not your address; the address is the title
+  // of your mailbox's root in the folder list.
   const EMAIL = /^[^\s@()]+@[^\s@()]+\.[^\s@()]+$/;
   function detectAccount() {
+    if (OUTLOOK) {
+      const root = document.querySelector('[id^="primaryMailboxRoot_"][title]');
+      const t = root ? root.getAttribute('title').trim() : '';
+      return EMAIL.test(t) ? t.toLowerCase() : '';
+    }
     const parts = document.title.split(' - ').map((p) => p.trim());
     for (let i = parts.length - 1; i >= 0; i--) if (EMAIL.test(parts[i])) return parts[i].toLowerCase();
     const a = document.querySelector('a[href^="https://accounts.google.com/SignOutOptions"][aria-label]');
@@ -184,19 +204,32 @@
     });
   } catch { /* orphaned */ }
 
+  // Outlook with its folder list hidden doesn't show the address: then the
+  // account last seen in this browser's Outlook is used (its key; the address
+  // isn't stored).
+  const LAST = `${LOCAL}last`;
+  const started = Date.now();
   function findAccount() {
     if (acct) return;
     const a = detectAccount();
-    if (!a) return;
-    acct = a;
-    acctKey = b64url(sha256(`gpz1|${a}`));
+    if (a) { acct = a; useKey(b64url(sha256(`gpz1|${a}`))); return; }
+    if (OUTLOOK && !acctKey && Date.now() - started > 5000) {
+      let k = null;
+      try { k = localStorage.getItem(LAST); } catch { /* blocked */ }
+      if (k) useKey(k);
+    }
+  }
+  function useKey(k) {
+    if (k === acctKey) return;
+    acctKey = k;
     state = load();
     save();
     sync();
+    if (OUTLOOK) try { localStorage.setItem(LAST, k); } catch { /* blocked */ }
     // remember this account's key so "Delete synced zoom levels" can reach it
     try {
       chrome.storage.local.get('accounts').then(({ accounts = [] }) => {
-        if (!accounts.includes(acctKey)) chrome.storage.local.set({ accounts: [...accounts, acctKey] });
+        if (!accounts.includes(k)) chrome.storage.local.set({ accounts: [...accounts, k] });
       }, () => {});
     } catch { /* orphaned */ }
   }
@@ -238,13 +271,13 @@
   }
 
   // ---- drafts: write at the size you read ---------------------------------
-  // Inline replies and compose windows (Gmail's editor, [g_editable]) are
-  // zoomed so their text is BASE at the reading level on screen, like the
-  // messages. The zoom goes on the editor's wrapper, never inside the editor,
-  // so nothing changes in the mail you send.
-  const draftOpen = () => [...document.querySelectorAll('[g_editable="true"]')].some(shown);
+  // Inline replies and compose windows (SITE.editor) are zoomed so their text
+  // is BASE at the reading level on screen, like the messages. The zoom goes on
+  // the editor's wrapper, never inside the editor, so nothing changes in the
+  // mail you send.
+  const draftOpen = () => [...document.querySelectorAll(SITE.editor)].some(shown);
   function zoomDrafts() {
-    for (const ed of document.querySelectorAll('[g_editable="true"]')) {
+    for (const ed of document.querySelectorAll(SITE.editor)) {
       const wrap = ed.parentElement;
       if (!wrap || !shown(ed)) continue;
       const own = parseFloat(getComputedStyle(ed).fontSize) || 13;
@@ -413,13 +446,37 @@
     return { x: r.left, y: r.top + r.height / 2 - 12, title };
   }
 
-  let nudged = null; // the compose title moved right for the bar
+  // Outlook has no free corner in the reading pane: the bar goes at the start
+  // of the subject line (moving the subject right). With only a draft open (a
+  // new message: no subject line) it goes at the start of the draft's Subject
+  // field, the nearest text field just above the editor, clear of the Send
+  // button at the top.
+  function spotOutlook(subject) {
+    if (subject) {
+      const r = subject.getClientRects()[0] || subject.getBoundingClientRect();
+      return { x: r.left, y: r.top + r.height / 2 - 12, title: subject };
+    }
+    const ed = [...document.querySelectorAll(SITE.editor)].find(shown);
+    if (!ed) return null;
+    const e = ed.getBoundingClientRect();
+    let field = null, best = -Infinity;
+    for (const i of document.querySelectorAll('input:not([type]), input[type="text"]')) {
+      const r = i.getBoundingClientRect();
+      if (!r.width || r.bottom > e.top + 1 || e.top - r.bottom > 120 || r.right < e.left || r.left > e.right) continue;
+      if (r.bottom > best) { best = r.bottom; field = i; }
+    }
+    if (!field) return null;
+    const r = field.getBoundingClientRect();
+    return { x: r.left, y: r.top + r.height / 2 - 12, title: field };
+  }
+
+  let nudged = null; // the compose title (or Outlook's subject) moved right for the bar
   function nudge(title) {
     if (nudged && nudged !== title) nudged.style.removeProperty('padding-left');
     nudged = title;
     if (!title) return; // measure only when there's a title to move (forces layout)
     const w = bar.offsetWidth;
-    const px = `${w + 10}px`;
+    const px = `${Math.round((w + 10) / (parseFloat(title.style.zoom) || 1))}px`; // a zoomed subject zooms its padding too
     if (w && title.style.getPropertyValue('padding-left') !== px) title.style.setProperty('padding-left', px, 'important');
   }
 
@@ -580,7 +637,7 @@
     }
     if (changed) applyHas();
   }
-  new MutationObserver((records) => {
+  if (!OUTLOOK) new MutationObserver((records) => {
     if (!parkedSel) return;
     const hits = [];
     for (const m of records) {
@@ -631,17 +688,18 @@
   function tick() {
     if (!bar.isConnected && document.body) document.body.append(bar);
     findAccount();
-    speedUp();
+    if (!OUTLOOK) speedUp(); // Gmail's CSS only
     const z = level();
     if (document.documentElement.style.getPropertyValue(VAR) !== String(z)) {
       document.documentElement.style.setProperty(VAR, String(z));
     }
 
-    const bodies = [...document.querySelectorAll('.a3s')].filter(shown);
+    // (a message quoted inside a draft is the editor's, not ours to zoom)
+    const bodies = [...document.querySelectorAll(SITE.body)].filter((b) => shown(b) && !b.closest('[contenteditable="true"]'));
     for (const b of bodies) { evenText(b); fitBody(b, z); }
 
     // The subject: same size and level as the message text.
-    const subject = firstShown('h2.hP');
+    const subject = firstShown(SITE.subject);
     if (subject) {
       if (subject.style.zoom !== String(z)) subject.style.zoom = String(z);
       if (subject.style.getPropertyValue('font-size') !== `${BASE}px`) {
@@ -651,10 +709,9 @@
     }
     zoomDrafts();
 
-    const pane = paneRect(subject || bodies[0]);
     reading = bodies.length > 0;
     render();
-    place(spot(pane));
+    place(OUTLOOK ? spotOutlook(subject) : spot(paneRect(subject || bodies[0])));
   }
 
   // ---- shortcuts: Chrome's zoom keys, Cmd/Ctrl + (= or +) / (- or _) / 0 ----

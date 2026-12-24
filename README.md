@@ -1,8 +1,9 @@
 # Pane Zoom for Gmail
 
-Zoom the email you're reading, not the whole of Gmail. A Chrome extension that puts a small
+Zoom the email you're reading, not the whole of Gmail or Outlook. A Chrome extension that puts a small
 `[−][100%][+]` control at the top-left of the open conversation and zooms only the subject and the
-message, leaving the inbox list, sidebars and toolbars alone.
+message, leaving the inbox list, sidebars and toolbars alone. Works the same in Gmail and in Outlook on
+the web (`outlook.cloud.microsoft`, `outlook.office.com`, `outlook.office365.com`, `outlook.live.com`).
 
 **Website, demo and screenshots: https://7-of-9.github.io/gmail_zoom/**
 
@@ -17,9 +18,12 @@ message, leaving the inbox list, sidebars and toolbars alone.
   / `Cmd+0` on Mac (`Ctrl` elsewhere; Shift optional) change the level instead of Chrome's whole-page
   zoom. On the inbox list with nothing open they stay Chrome's page zoom. The `−` `%` `+` control
   does the same (click the % for 100%); 10% steps from 50% to 300%.
-- **Works on all your machines, no login.** The Gmail account you're in is the identity: your level
-  syncs to every machine where you open that account with the extension. Each Gmail account has its
-  own level.
+- **Works on all your machines, no login.** The mail account you're in is the identity: your level
+  syncs to every machine where you open that account with the extension. Each Gmail or Outlook account
+  has its own level.
+- **Outlook on the web too.** Same control, keys, text size, draft zoom, fitting and sync. Outlook has
+  no free corner in the reading pane, so the control sits at the start of the subject line (moving the
+  subject right), or, in a new message on its own, at the start of its Subject field.
 - **Write at the size you read.** Reply drafts and compose windows are zoomed so their text matches
   (the zoom goes on the editor's wrapper, so the mail you send is unchanged). With a full-screen
   compose, or only a draft open, the control sits at the top-left of the compose window's title bar.
@@ -37,12 +41,12 @@ message, leaving the inbox list, sidebars and toolbars alone.
 
 ## Privacy
 
-- Your Gmail address is read from the tab title and hashed (SHA-256) in the browser before anything
-  is stored or sent. The extension doesn't look at who emails you and never reads message content;
+- Your address is read (Gmail: from the tab title; Outlook: from your mailbox's name in the folder
+  list) and hashed (SHA-256) in the browser before anything is stored or sent. The extension doesn't look at who emails you and never reads message content;
   it only changes how text is displayed.
-- Sync sends only: a hash of your Gmail address (the record's name), your zoom level and when you
+- Sync sends only: a hash of your address (the record's name), your zoom level and when you
   set it. No names, no mail content, no analytics.
-- There is no login, so anyone who already knows your Gmail address could see or change your zoom
+- There is no login, so anyone who already knows your address could see or change your zoom
   level. The toolbar icon's right-click menu has **Sync zoom levels across machines** (on/off) and
   **Delete synced zoom levels (all machines)**.
 - Full policy: https://7-of-9.github.io/gmail_zoom/privacy.html
@@ -52,7 +56,7 @@ message, leaving the inbox list, sidebars and toolbars alone.
 - **Chrome Web Store**: https://chromewebstore.google.com/detail/egpapgddflnnnhokjchhinhokpgchmnf (in review; listing copy in `store/listing.md`).
 - **From source**: clone this repo, open `chrome://extensions`, turn on **Developer mode**, click
   **Load unpacked** and pick the repo folder, then reload Gmail. After pulling changes, click the
-  reload arrow on the extension's card and reload Gmail.
+  reload arrow on the extension's card and reload Gmail or Outlook.
 
 ## Develop
 
@@ -63,7 +67,8 @@ message, leaving the inbox list, sidebars and toolbars alone.
 - Install the unpacked extension yourself (Load unpacked) and let the build only reload it, as it
   does with `chrome://extensions`' own reload. Don't install it with CDP's `Extensions.loadUnpacked`:
   Chrome deletes extensions installed that way the next time it starts.
-- Tests: `node test/fit.test.mjs` (zoom, fit and text sizes on a mock pane in headless Chrome),
+- Tests: `node test/fit.test.mjs` (zoom, fit and text sizes on mock Gmail and Outlook pages in
+  headless Chrome),
   `node test/sha256.test.mjs` (the in-page SHA-256 against Node's), `node --test server/` (merge
   rules).
 - Site and media: `docs/` is the GitHub Pages site; `docs/demo/` runs the real `content.js` on a fake
@@ -71,13 +76,16 @@ message, leaving the inbox list, sidebars and toolbars alone.
 
 ## How it works
 
-- `content.js` sets every visible text in each message body to the base size, sets the body's zoom
+- `content.js` works the same on both sites; `SITE` holds what differs: the message body (Gmail `.a3s`,
+  Outlook `[id^="UniqueMessageBody"]`), the subject (`h2.hP`, `[role="heading"][id$="_SUBJECT"]`) and
+  the draft editor (`[g_editable="true"]`, `[id^="editorParent_"] > [contenteditable]`). It sets
+  every visible text in each message body to the base size, sets the body's zoom
   inline to the level, and fits anything too wide; the subject and draft editors get the same. It places the control at the top-left of
   the nearest pane-sized scrolling ancestor, or at the start of a compose window's title bar (moving the
   title right) when that window covers the pane or no conversation is open. Gmail is a single-page app, so all of this re-runs every
   300 ms. The DOM is built with `createElement` and styled through CSSOM only, because Gmail enforces
   Trusted Types and a strict CSP.
-- Speed: `content.js` reads Gmail's stylesheets once (then only rules added later), finds `:has()`
+- Speed (Gmail only): `content.js` reads Gmail's stylesheets once (then only rules added later), finds `:has()`
   rules of the form `.X:has(…) .Y` and, for those whose anchor (`.X`) is on no element, removes that
   selector from the rule's list (`:not(*)` if nothing is left). A `MutationObserver` puts it back
   before the next frame when an `.X` element appears; it's set aside again after a minute gone.
@@ -110,4 +118,5 @@ az functionapp create -g panezoom -n panezoom-sync --storage-account panezoomsyn
 
 ## License
 
-MIT. Gmail is a trademark of Google LLC; this project is not affiliated with Google.
+MIT. Gmail is a trademark of Google LLC and Outlook is a trademark of Microsoft Corporation; this
+project is not affiliated with Google or Microsoft.

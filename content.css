@@ -1,30 +1,33 @@
-/* What gets zoomed: the conversation subject and each message body.
-   content.js sets each one's zoom inline (per sender); this var is only the
-   default for a body it hasn't reached yet. Keep selectors non-nested: zoom
-   multiplies. */
+/* What gets zoomed: the conversation subject and each message body (Gmail:
+   h2.hP, .a3s; Outlook: the _SUBJECT heading, UniqueMessageBody_N).
+   content.js sets each one's zoom inline; this var is only the default for one
+   it hasn't reached yet. Keep selectors non-nested: zoom multiplies. */
 h2.hP,
-.a3s {
+.a3s,
+[role="heading"][id$="_SUBJECT"],
+[id^="UniqueMessageBody"]:not([contenteditable] *) {
   zoom: var(--gpz-zoom, 1);
 }
 
-/* Zoomed bodies: reflow fixed-width layouts (600px newsletters, receipts) to
-   the pane width instead of letting them run off the side. */
-.a3s.gpz-fit { overflow-wrap: break-word; }
-.a3s.gpz-fit * { max-width: 100% !important; }
-.a3s.gpz-fit table,
-.a3s.gpz-fit div { min-width: 0 !important; }
-.a3s.gpz-fit img[width],
-.a3s.gpz-fit img[style*="width"] { height: auto !important; }
-.a3s.gpz-fit pre { white-space: pre-wrap !important; }
+/* Zoomed bodies (Gmail .a3s, Outlook UniqueMessageBody_N): reflow fixed-width
+   layouts (600px newsletters, receipts) to the pane width instead of letting
+   them run off the side. */
+:is(.a3s, [id^="UniqueMessageBody"]).gpz-fit { overflow-wrap: break-word; }
+:is(.a3s, [id^="UniqueMessageBody"]).gpz-fit * { max-width: 100% !important; }
+:is(.a3s, [id^="UniqueMessageBody"]).gpz-fit table,
+:is(.a3s, [id^="UniqueMessageBody"]).gpz-fit div { min-width: 0 !important; }
+:is(.a3s, [id^="UniqueMessageBody"]).gpz-fit img[width],
+:is(.a3s, [id^="UniqueMessageBody"]).gpz-fit img[style*="width"] { height: auto !important; }
+:is(.a3s, [id^="UniqueMessageBody"]).gpz-fit pre { white-space: pre-wrap !important; }
 
 /* Still too wide (content.js adds .gpz-fit2): drop fixed pixel/pt widths on
    tables and cells (Outlook writes width="702" style="width:526.85pt") and
    let no-wrap cells wrap. Percentage widths are left alone. */
-.a3s.gpz-fit2 :is(table, td, th, col)[width]:not([width$="%"]),
-.a3s.gpz-fit2 :is(table, td, th)[style*="width:"],
-.a3s.gpz-fit2 :is(table, td, th)[style*="width: "] { width: auto !important; }
-.a3s.gpz-fit2 [nowrap],
-.a3s.gpz-fit2 [style*="nowrap"] { white-space: normal !important; }
+:is(.a3s, [id^="UniqueMessageBody"]).gpz-fit2 :is(table, td, th, col)[width]:not([width$="%"]),
+:is(.a3s, [id^="UniqueMessageBody"]).gpz-fit2 :is(table, td, th)[style*="width:"],
+:is(.a3s, [id^="UniqueMessageBody"]).gpz-fit2 :is(table, td, th)[style*="width: "] { width: auto !important; }
+:is(.a3s, [id^="UniqueMessageBody"]).gpz-fit2 [nowrap],
+:is(.a3s, [id^="UniqueMessageBody"]).gpz-fit2 [style*="nowrap"] { white-space: normal !important; }
 
 /* Floating control, positioned by content.js at the pane's top-left. Fixed
    small size; faint until hovered. */

@@ -98,7 +98,7 @@
       <h1>Pane Zoom for Gmail</h1>
     </div>
     <p class="pitch">Zoom the email, not the whole of Gmail.</p>
-    <p class="lede">A small Chrome extension that puts a <kbd>−</kbd> <kbd>%</kbd> <kbd>+</kbd> control on Gmail's reading pane. It enlarges just the message you're reading, evens every email out to one text size, and brings your level to every machine you use Gmail on. No login.</p>
+    <p class="lede">A small Chrome extension that puts a <kbd>−</kbd> <kbd>%</kbd> <kbd>+</kbd> control on Gmail's reading pane, and on Outlook's on the web. It enlarges just the message you're reading, evens every email out to one text size, and brings your level to every machine you use your mail on. No login.</p>
     <div class="ctas">
       <a class="btn primary" href="https://chromewebstore.google.com/detail/egpapgddflnnnhokjchhinhokpgchmnf">Chrome Web Store <small>(in review)</small></a>
       <a class="btn ghost" href="demo/">Try the live demo</a>
@@ -139,7 +139,7 @@
         <div class="feature">
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8a8 8 0 0 0-14.5-2.5L4 7"/><path d="M4 3v4h4"/><path d="M4 16a8 8 0 0 0 14.5 2.5L20 17"/><path d="M20 21v-4h-4"/></svg></div>
           <h3>All your machines, no login</h3>
-          <p>Your Gmail account is the identity. Install it on your laptop and your desktop and your level follows you automatically.</p>
+          <p>Your mail account is the identity. Install it on your laptop and your desktop and your level follows you automatically.</p>
         </div>
         <div class="feature">
           <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg></div>
@@ -201,11 +201,11 @@
       <h2>Privacy, plainly</h2>
       <div class="cols">
         <div>
-          <p>The extension runs only on <code>mail.google.com</code>. It reads your Gmail address from the tab title, to know whose setting this is, and changes how message text is displayed. It never reads, stores or sends message content, and it doesn't look at who emails you.</p>
-          <p>To sync, it sends a small Azure server only a <b>one-way SHA-256 hash</b> of your Gmail address, your zoom level and when you set it. No names, no addresses, no mail content, no analytics, no ads.</p>
+          <p>The extension runs only on Gmail and Outlook on the web. It reads your email address (in Gmail from the tab title, in Outlook from the folder list), to know whose setting this is, and changes how message text is displayed. It never reads, stores or sends message content, and it doesn't look at who emails you.</p>
+          <p>To sync, it sends a small Azure server only a <b>one-way SHA-256 hash</b> of your email address, your zoom level and when you set it. No names, no addresses, no mail content, no analytics, no ads.</p>
         </div>
         <div>
-          <p><b>The trade-off of no login:</b> someone who already knows your Gmail address could see or change your zoom level. That's all there is to see: no senders, no mail.</p>
+          <p><b>The trade-off of no login:</b> someone who already knows your email address could see or change your zoom level. That's all there is to see: no senders, no mail.</p>
           <p>Right-click the toolbar icon to switch off <b>Sync zoom levels across machines</b>, or to <b>Delete synced zoom levels (all machines)</b>.</p>
           <p><a href="privacy.html">Full privacy policy →</a></p>
         </div>
@@ -216,9 +216,10 @@
   <section style="background: var(--bg2)">
     <div class="wrap">
       <h2>FAQ</h2>
-      <details><summary>Does it read my email?</summary><p>No. It only changes how the open message is displayed (text size and zoom). The one thing it reads is your Gmail address from the tab title, and that's hashed before anything leaves your browser.</p></details>
-      <details><summary>Do I need an account or a login?</summary><p>No. The Gmail account you're signed in to is the identity, so the same settings appear on every machine where you install the extension and open that Gmail account.</p></details>
+      <details><summary>Does it read my email?</summary><p>No. It only changes how the open message is displayed (text size and zoom). The one thing it reads is your email address (from Gmail's tab title or Outlook's folder list), and that's hashed before anything leaves your browser.</p></details>
+      <details><summary>Do I need an account or a login?</summary><p>No. The mail account you're signed in to is the identity, so the same settings appear on every machine where you install the extension and open that account.</p></details>
       <details><summary>Does it work with several Gmail accounts?</summary><p>Yes. Each account has its own level, and each syncs on its own.</p></details>
+      <details><summary>Does it work in Outlook?</summary><p>Yes, in Outlook on the web (Microsoft 365 work or school accounts at outlook.office.com or outlook.cloud.microsoft, and Outlook.com), with the same control, keys, text size and sync. The control sits at the start of the subject line. Not in the Outlook desktop app.</p></details>
       <details><summary>Google Workspace accounts?</summary><p>Yes, including Workspace accounts with a custom-branded Gmail.</p></details>
       <details><summary>Can I turn sync off?</summary><p>Yes. Right-click the toolbar icon and untick “Sync zoom levels across machines”. Your levels then stay in this browser only.</p></details>
       <details><summary>What does it cost?</summary><p>Nothing. It's free and open source under the MIT license.</p></details>
@@ -229,7 +230,7 @@
 <footer>
   <div class="wrap">
     <span>Pane Zoom for Gmail · <a href="https://github.com/7-of-9/gmail_zoom">GitHub</a> · <a href="privacy.html">Privacy</a> · MIT license</span>
-    <span>Not affiliated with or endorsed by Google. Gmail is a trademark of Google LLC.</span>
+    <span>Not affiliated with or endorsed by Google or Microsoft. Gmail is a trademark of Google LLC; Outlook is a trademark of Microsoft Corporation.</span>
   </div>
 </footer>
 </body>
