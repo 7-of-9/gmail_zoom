@@ -28,7 +28,8 @@ the web (`outlook.cloud.microsoft`, `outlook.office.com`, `outlook.office365.com
   (the zoom goes on the editor's wrapper, so the mail you send is unchanged). With a full-screen
   compose, or only a draft open, the control sits at the top-left of the compose window's title bar.
 - **Wide emails fit.** When zoomed in, fixed-width layouts reflow to the pane; if something still
-  sticks out (an Outlook table, a no-wrap signature) only that part is shrunk to fit.
+  sticks out (an Outlook table, a no-wrap signature) only that part is shrunk to fit, in one go. In
+  Outlook, its own shrink-wide-tables scaling is turned off while zoomed, so the text keeps your size.
 - **Long threads stay responsive.** In a long thread with a big draft, stock Gmail can stall for
   seconds per keystroke or scroll: hundreds of its CSS `:has()` rules make Chrome restyle the whole
   conversation whenever focus, a class or an attribute changes. The extension sets aside the ones that

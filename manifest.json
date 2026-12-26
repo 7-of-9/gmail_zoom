@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Pane Zoom for Gmail and Outlook",
-  "version": "1.4.11",
+  "version": "1.4.12",
   "description": "Zoom only the reading pane in Gmail and Outlook on the web: one text size for all mail, synced across machines. No login.",
   "icons": {
     "16": "icons/icon-16.png",

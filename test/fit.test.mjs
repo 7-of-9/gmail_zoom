@@ -98,6 +98,7 @@ for (const q of ['', '?new=1']) {
         && r.closed === 'hidden' && !r.noDraftPrevented
       : r.bar === 'subject' && r.subjectZoom === '1.2' && r.subjectSize === '14px' && r.subjectPad === pad(1.2)
         && r.bodyZoom === '1.2' && r.smallSize === '14px' && r.wideFits && /gpz-fit/.test(r.wideFit) && r.editorZoom === ''
+        && [[r.notice, '1.2'], [r.noticeAfterPlus, '1.3']].every(([n, z]) => n.zoom === z && n.shrunk === 0 && n.box && n.transform === 'none' && n.wrapHolds && n.fits)
         && r.plus && r.afterPlus === '1.3' && r.wrapAfterPlus === '1.14' && r.minus && r.afterMinus === '1.2'
         && r.zero && r.afterZero === '1' && r.barAfter === 'subject' && r.subjectPadAfter === pad(1));
     if (!ok) failed++;

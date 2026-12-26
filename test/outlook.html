@@ -31,6 +31,23 @@
   <div id="scroller">
     <div id="UniqueMessageBody_1" aria-label="Message body"><p>First message, regular text.</p><p id="small" style="font-size:10px">small print</p></div>
     <div id="UniqueMessageBody_2" aria-label="Message body"><table width="900" style="width:900px"><tr><td>A fixed-width table, too wide for the pane once zoomed in.</td></tr></table></div>
+    <!-- An e-signature notice as Outlook renders it: a fixed-width wrapper with padding, and tables
+         Outlook has scaled down itself (transform on the table, fixed height on its wrapper). -->
+    <div id="UniqueMessageBody_3" aria-label="Message body"><div><div class="rps_1"><center>
+      <div id="padbox" style="padding: 10px 10px 0px; width: 625px; text-align: center;">
+        <div id="scalewrap" style="height: 97px; width: 100%;">
+          <table id="scaled" width="605" style="text-align: left; transform: scale(0.96, 0.96); transform-origin: left top;"><tr><td>
+            <img width="605" height="60" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='605' height='60'%3E%3Crect width='605' height='60' fill='%23ccc'/%3E%3C/svg%3E">
+          </td></tr></table>
+        </div>
+        <div style="width: 605px;"><div style="height: 120px; width: 100%;">
+          <table width="605" style="transform: scale(0.96, 0.96); transform-origin: left top;"><tr>
+            <td><img width="94" height="120" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='94' height='120'%3E%3Crect width='94' height='120' fill='%23ddd'/%3E%3C/svg%3E"></td>
+            <td width="325" style="padding-left: 20px; text-align: left;"><p>Please sign the example agreement between the two example parties.</p><p>After you sign, all parties will receive a final copy of the example agreement.</p></td>
+          </tr></table>
+        </div></div>
+      </div>
+    </center></div></div></div>
     <div id="compose">
       <button class="send" type="button">Send</button>
       <input class="subj" id="subj" type="text" aria-label="Subject" value="RE: A conversation subject">
@@ -85,7 +102,11 @@
     const b2 = $('UniqueMessageBody_2');
     r.wideFits = b2.scrollWidth <= b2.clientWidth + 1; r.wideFit = b2.className;
     r.editorZoom = document.querySelector('[contenteditable]').style.zoom;
-    r.plus = press('=', 'Equal'); r.afterPlus = s.style.zoom; r.wrapAfterPlus = wrap();
+    // the padded, pre-scaled notice: fits at full size, right away (no step-by-step shrinking)
+    const notice = () => { const b = $('UniqueMessageBody_3'); return { zoom: b.style.zoom, shrunk: b.querySelectorAll('.gpz-shrunk').length, box: $('padbox').classList.contains('gpz-box'),
+      transform: getComputedStyle($('scaled')).transform, wrapHolds: $('scalewrap').offsetHeight >= $('scaled').offsetHeight, fits: b.scrollWidth <= b.clientWidth + 1 }; };
+    r.notice = notice();
+    r.plus = press('=', 'Equal'); r.afterPlus = s.style.zoom; r.wrapAfterPlus = wrap(); r.noticeAfterPlus = notice();
     r.minus = press('-', 'Minus'); r.afterMinus = s.style.zoom;
     r.zero = press('0', 'Digit0'); r.afterZero = s.style.zoom;
     setTimeout(() => { r.barAfter = barAt(); r.subjectPadAfter = s.style.paddingLeft; done(r); }, 400);

@@ -32,7 +32,12 @@
   [contenteditable="true"]` (editor; zoom `editorParent_N`), the nearest text input just above the
   editor (Subject field: the bar's spot for a new message on its own, clear of Send), and
   `[id^="primaryMailboxRoot_"][title]` (account address; the tab title has only the name). Test:
-  `test/outlook.html`.
+  `test/outlook.html`. Outlook scales wide tables down itself (inline `transform: scale` on the table,
+  fixed height on its wrapper div); `content.css` turns that off in zoomed bodies so our fit works at
+  full text size.
+- **Fit must settle in one tick**: `fitBody` loops `shrinkWide` until nothing changes (no visible
+  step-by-step shrinking), and a box that sticks out only by its padding gets `.gpz-box`
+  (border-box) instead of a shrink. A fit bug seen in real mail gets a fake-content replica first.
 - **Outlook test drafts**: closing a tab with a reply or forward open saves it as a draft, so press the
   compose's Discard button (then the confirm dialog's Discard) before closing, and check Drafts by
   list rows (`[role=option]` text, e.g. an `FW:` marker), never by opening a row: opening one of the

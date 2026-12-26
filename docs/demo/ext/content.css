@@ -29,6 +29,15 @@ h2.hP,
 :is(.a3s, [id^="UniqueMessageBody"]).gpz-fit2 [nowrap],
 :is(.a3s, [id^="UniqueMessageBody"]).gpz-fit2 [style*="nowrap"] { white-space: normal !important; }
 
+/* A box sticking out only by its padding (content.js adds .gpz-box). */
+.gpz-box { box-sizing: border-box !important; }
+
+/* Outlook scales wide tables down itself (inline transform: scale on the
+   table, a fixed height on its wrapper), which undoes the zoom. Zoomed
+   bodies are fitted here instead, at full text size. */
+[id^="UniqueMessageBody"].gpz-fit table[style*="transform: scale"] { transform: none !important; }
+[id^="UniqueMessageBody"].gpz-fit div:has(> table[style*="transform: scale"]) { height: auto !important; }
+
 /* Floating control, positioned by content.js at the pane's top-left. Fixed
    small size; faint until hovered. */
 #gpz-bar {

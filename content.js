@@ -295,6 +295,8 @@
   //                  tables in pt, signature blocks)
   //   3. shrink    : each element still sticking out gets its own smaller zoom
   //                  so it just fits; the rest of the message keeps its size
+  //                  (a box sticking out only by its padding gets .gpz-box
+  //                  first: padding counted inside its width)
   const fitted = new WeakMap();  // body -> "zoom|width" it was last set up for
   const stuck = new WeakMap();   // body -> scrollWidth at which shrinking gave up
   const ownZoom = new WeakMap(); // shrunk element -> its inline zoom before
@@ -307,9 +309,21 @@
       e.style.zoom = ownZoom.get(e) || '';
       e.classList.remove('gpz-shrunk');
     }
+    for (const e of body.querySelectorAll('.gpz-box')) e.classList.remove('gpz-box');
   }
 
-  // Shrink the outermost elements that stick out past the body's right edge.
+  // A box whose padding or border is what sticks out: .gpz-fit caps its width
+  // at 100% of the pane, but in a content-box that excludes the padding (a
+  // "width: 625px; padding: 10px" wrapper is the usual case).
+  function padded(el) {
+    const cs = getComputedStyle(el);
+    if (cs.boxSizing !== 'content-box' || !/^(block|flex|grid|flow-root|inline-block|list-item)$/.test(cs.display)) return false;
+    return parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) > 0;
+  }
+
+  // Deal with the outermost elements that stick out past the body's right
+  // edge: a padded box first gets its padding counted inside its width
+  // (.gpz-box), anything else, or a box that still sticks out, is shrunk.
   // Returns whether anything changed. Only descends into elements that
   // overflow, so a message that fits costs one check.
   function shrinkWide(body) {
@@ -319,6 +333,7 @@
       for (const c of parent.children) {
         const r = c.getBoundingClientRect();
         if (r.width && r.right > right + 1) {
+          if (!c.classList.contains('gpz-box') && padded(c)) { c.classList.add('gpz-box'); changed = true; continue; }
           if (!ownZoom.has(c)) ownZoom.set(c, c.style.zoom);
           const cur = c.classList.contains('gpz-shrunk') ? parseFloat(c.style.zoom) || 1 : 1;
           const base = parseFloat(ownZoom.get(c)) || 1;
@@ -354,7 +369,12 @@
       el.classList.add('gpz-fit2');
       if (!overflows(el)) return;
     }
-    if (!shrinkWide(el)) stuck.set(el, el.scrollWidth); // retry if it grows (images)
+    // Settle now, not a step per tick (a pass can uncover inner elements, and
+    // a shrunk element capped at 100% needs several): no visible stepping.
+    for (let i = 0; i < 12; i++) {
+      if (!shrinkWide(el)) { stuck.set(el, el.scrollWidth); break; } // retry if it grows (images)
+      if (!overflows(el)) break;
+    }
   }
 
   // ---- UI ----------------------------------------------------------------
