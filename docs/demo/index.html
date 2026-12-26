@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inbox - you@example.com - Mail</title>
-<meta name="description" content="Live demo of Pane Zoom for Gmail: the real extension code running on a fake mailbox.">
+<meta name="description" content="Live demo of Pane Zoom for Gmail and Outlook: the real extension code running on a fake mailbox.">
 <link rel="icon" href="../img/icon-128.png">
 <!--
-  Live demo of Pane Zoom for Gmail. A fake mail client laid out like Gmail's
+  Live demo of Pane Zoom for Gmail and Outlook. A fake mail client laid out like Gmail's
   "right of inbox" reading pane, using the selectors the extension relies on:
   h2.hP (subject), .gD[email] (sender), .a3s (message body), and a scrolling
   reading pane. ext/ holds copies of the real content.js / content.css,
@@ -128,7 +128,7 @@
     }
     const c = window.chrome || (window.chrome = {});
     try {
-      c.runtime = { getManifest: () => ({ version: window.GPZ_VERSION || 'demo', name: 'Pane Zoom for Gmail' }), sendMessage: async (m) => ({ doc: m && m.doc }) };
+      c.runtime = { getManifest: () => ({ version: window.GPZ_VERSION || 'demo', name: 'Pane Zoom for Gmail and Outlook' }), sendMessage: async (m) => ({ doc: m && m.doc }) };
       c.storage = { onChanged: { addListener() {} }, local: { get: async () => ({}), set: async () => {} } };
     } catch { /* read-only chrome object: content.js copes */ }
 
@@ -157,7 +157,7 @@
 </head>
 <body>
 <div id="banner">
-  <a href="../">← Pane Zoom for Gmail</a>
+  <a href="../">← Pane Zoom for Gmail and Outlook</a>
   <span><b>Live demo</b>: the real extension on a fake mailbox. Press <kbd>⌘+</kbd> / <kbd>⌘−</kbd> / <kbd>⌘0</kbd> (Ctrl on Windows) or use the − % + buttons. Every email reads at the same size.</span>
 </div>
 

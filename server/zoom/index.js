@@ -1,4 +1,4 @@
-// Pane Zoom for Gmail: cross-machine sync of per-sender zoom levels.
+// Pane Zoom for Gmail and Outlook: cross-machine sync of per-sender zoom levels.
 //   GET  /api/v1/zoom/{acct}  stored document
 //   POST /api/v1/zoom/{acct}  merge the posted document in, return the result
 // {acct} is a SHA-256 hash of the Gmail address, made in the extension.

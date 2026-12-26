@@ -1,4 +1,4 @@
-// Pane Zoom for Gmail (and Outlook on the web): floating − / + at the top-left
+// Pane Zoom for Gmail and Outlook (Outlook on the web): floating − / + at the top-left
 // of the reading pane that zoom only the open conversation (subject + message
 // bodies) and drafts.
 //

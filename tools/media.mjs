@@ -79,7 +79,7 @@ async function render(template, cfg, file, w, h, scale = 1) {
 const crop = (c) => [c.pane.x, c.pane.y, c.pane.w, c.pane.h];
 const pairScale = (c) => 560 / c.pane.h;
 const SHOTS = [
-  { title: 'Zoom the email, not the whole of Gmail', sub: 'A small − % + control sits on the reading pane. Hover it for the shortcuts.',
+  { title: 'Zoom the email, not the whole inbox', sub: 'A small − % + control sits on the reading pane. Hover it for the shortcuts.',
     layout: 'single', panels: [{ src: newsHover.src }] },
   { title: 'One text size for all your mail', sub: 'A newsletter and a notification email, evened out to the same size at the same level.',
     layout: 'pair', panels: [

@@ -1,4 +1,4 @@
-# Pane Zoom for Gmail
+# Pane Zoom for Gmail and Outlook
 
 Zoom the email you're reading, not the whole of Gmail or Outlook. A Chrome extension that puts a small
 `[−][100%][+]` control at the top-left of the open conversation and zooms only the subject and the

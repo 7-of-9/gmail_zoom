@@ -1,4 +1,4 @@
-# Chrome Web Store listing: Pane Zoom for Gmail
+# Chrome Web Store listing: Pane Zoom for Gmail and Outlook
 
 Source of truth for every field of the store submission. Images are in `store/img/` and are rebuilt
 from the demo page by `tools/media.mjs`. The upload package is `dist/pane-zoom-for-gmail-<version>.zip`,
@@ -25,7 +25,7 @@ made by `./build.mjs --zip`.
 Paste the description with each paragraph unwrapped onto one line (the block below is wrapped for
 reading here; the store keeps every line break).
 
-- **Name** (from the manifest): Pane Zoom for Gmail
+- **Name** (from the manifest): Pane Zoom for Gmail and Outlook
 - **Summary** (from the manifest, 132 max): Zoom only the reading pane in Gmail and Outlook on the web:
   one text size for all mail, synced across machines. No login.
 - **Category**: Productivity › Communication

@@ -1,4 +1,4 @@
-# gmail_zoom (Pane Zoom for Gmail): agent rules
+# gmail_zoom (Pane Zoom for Gmail and Outlook): agent rules
 
 - **Build = `./build.mjs`, after every change.** It bumps the patch version in `manifest.json` (shown in
   the toolbar icon's right-click menu and its hover title), reloads the unpacked
@@ -58,8 +58,9 @@
   storage `panezoomsync`, Southeast Asia). Test against throwaway account keys and delete their blobs.
 - **Release**: `./build.mjs --zip` makes `dist/pane-zoom-for-gmail-<version>.zip`; upload it on the store
   item `egpapgddflnnnhokjchhinhokpgchmnf` (Package tab), then Submit for review. Every store field
-  lives in `store/listing.md`; store images in `store/img/`. The store name must keep the form
-  "… for Gmail" (Google trademark rules).
+  lives in `store/listing.md`; store images in `store/img/`. The name is "Pane Zoom for Gmail and Outlook" (renamed
+  from "Pane Zoom for Gmail" in 1.4.11, when Outlook support landed): keep the form "… for <product>"
+  (Google and Microsoft trademark rules).
 - **Site and media**: `docs/` is the GitHub Pages site (main branch, `/docs`). All screenshots, store
   images and the demo video come from `docs/demo/` (fake mail, running the real `content.js`) via
   `node tools/media.mjs`. Re-run it when the UI changes. Never use real Gmail for media.
